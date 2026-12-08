@@ -1,40 +1,32 @@
-"""Reproduce entry.txt to /output/entry.txt and verify byte-identical copy.
+"""Emit the noodle upgrade sentence stored beside this script.
 
-One Packet, One Genius Upgrade entry: the program only copies the
-one-sentence entry; it does not generate or alter the text.
-
-Reads entry.txt from this script's own directory, writes its exact
-contents to /output/entry.txt (creating /output if needed), then reads
-the output back and fails loudly if it differs from the source.
-No network access; deterministic plain file copy, safe to re-run.
+The sentence itself lives in entry.txt; this script only moves it.
 """
 
-import os
+import pathlib
 import sys
 
 
-def main() -> None:
-    here = os.path.dirname(os.path.abspath(__file__))
-    src = os.path.join(here, "entry.txt")
-    out_dir = "/output"
-    dst = os.path.join(out_dir, "entry.txt")
+def fetch_sentence():
+    folder = pathlib.Path(__file__).resolve().parent
+    return (folder / "entry.txt").read_bytes()
 
-    with open(src, "rb") as f:
-        data = f.read()
 
-    os.makedirs(out_dir, exist_ok=True)
-    with open(dst, "wb") as f:
-        f.write(data)
+def deliver(payload):
+    target = pathlib.Path("/output/entry.txt")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(payload)
+    return target.read_bytes() == payload
 
-    with open(dst, "rb") as f:
-        copied = f.read()
 
-    if copied != data:
-        print("ERROR: /output/entry.txt differs from entry.txt", file=sys.stderr)
-        sys.exit(1)
-
-    print(f"OK: wrote {len(data)} bytes to {dst} (byte-identical)")
+def run():
+    payload = fetch_sentence()
+    if not deliver(payload):
+        print("output mismatch", file=sys.stderr)
+        return 1
+    print("entry delivered: %d bytes" % len(payload))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(run())
